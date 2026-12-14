@@ -4,7 +4,7 @@
 #include <NTL/mat_GF2.h>
 #include <chrono>
 #include <iomanip>
-#include "find_d_fast.hpp"
+#include "find_d_gurobi.hpp"
 using matrix = NTL::mat_GF2;
 
 matrix cyclic_shift(long n);
@@ -23,8 +23,8 @@ matrix kernel_gf2(const matrix& h);
 int main()
 {
     try {
-        long l = 15;
-        long m = 3;
+        long l = 12;
+        long m = 12;
         matrix a, b;
 
         /*
@@ -41,13 +41,13 @@ int main()
         b = input_matrix(l, m);
         */
 
-        a =  NTL::power(generate_x(l, m), 9)
-          + NTL::power(generate_y(l, m), 1)
-          + NTL::power(generate_y(l, m), 2);
+        a =  NTL::power(generate_x(l, m), 3)
+          + NTL::power(generate_y(l, m), 2)
+          + NTL::power(generate_y(l, m), 7);
 
-        b = NTL::power(generate_x(l, m), 2)
-          + NTL::power(generate_x(l, m), 7)
-          + NTL::power(generate_y(l, m), 0);
+        b = NTL::power(generate_x(l, m), 1)
+          + NTL::power(generate_x(l, m), 2)
+          + NTL::power(generate_y(l, m), 3);
 
         const long n = 2 * l * m;
 
@@ -58,6 +58,15 @@ int main()
         if (!NTL::IsZero(commutation))
             throw std::runtime_error("HX and HZ do not commute");
 
+        auto result = find_d_gurobi(hx, hz, 32, 7200);
+
+        if (result.proven_optimal) {
+            std::cout << "Exact distance: " << result.upper_bound << '\n';
+        } else {
+            std::cout << result.lower_bound << " <= distance <= "
+                      << result.upper_bound << '\n';
+        }
+        /*
         matrix kx = kernel_gf2(hx);
 
         matrix basis;
@@ -89,6 +98,11 @@ int main()
 
 
         std::cout<<d;
+        */
+
+
+
+
         /*
         matrix hx_copy = hx;
         matrix hz_copy = hz;
